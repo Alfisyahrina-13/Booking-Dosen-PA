@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNIGHA Booking - Sistem Reservasi Konsultasi Dosen Wali</title>
+
+  <!-- Tailwind CSS Via Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Inter & Space Grotesk Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=Fira+Code:wght@400;500&display=swap"
+    rel="stylesheet">
+
+  <!-- Lucide Icons Development Package -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    .font-display {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .font-mono {
+      font-family: 'Fira Code', monospace;
+    }
+
+    /* Simple custom print styling rules */
+    @media print {
+      body {
+        background-color: white !important;
+        color: black !important;
+      }
+
+      header,
+      footer,
+      nav,
+      button,
+      .no-print {
+        display: none !important;
+      }
+
+      .print-full-width {
+        width: 100% !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              dark: '#091413',
+              deep: '#102420',
+              emerald: '#285A48',
+              accent: '#B0E4CC',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+
+<body class="bg-gray-50/50 min-h-screen flex flex-col antialiased selection:bg-brand-emerald selection:text-white">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast"
+    class="fixed top-24 right-6 z-50 p-4 rounded-xl bg-[#091413]/95 border border-[#B0E4CC]/30 text-[#B0E4CC] text-xs font-semibold shadow-2xl flex items-center gap-2 max-w-sm backdrop-blur-md transition-all duration-300 transform translate-y-[-20px] opacity-0 pointer-events-none no-print">
+    <span class="h-2 w-2 rounded-full bg-[#B0E4CC] animate-ping"></span>
+    <span id="toast-message">Notifikasi</span>
+  </div>
+
+  <!-- NAVIGATION HEADER -->
+  <header
+    class="sticky top-0 z-40 w-full border-b border-[#285A48]/20 bg-[#091413]/95 text-white backdrop-blur-md no-print">
+    <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 md:px-8">
+
+      <!-- Logo clickable -->
+      <div onclick="navigateTo('home')"
+        class="flex cursor-pointer items-center gap-3 transition-transform duration-300 hover:scale-[1.02]">
+        <div
+          class="flex h-11 w-11 items-center justify-center rounded-full bg-[#285A48]/30 border border-[#408A71]/50 shadow-inner">
+          <i data-lucide="graduation-cap" class="h-6 w-6 text-[#B0E4CC]"></i>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-display text-lg font-bold tracking-tight text-white">UNIGHA</span>
+          <span class="font-mono text-[9px] tracking-widest text-[#B0E4CC] uppercase">Consultation Booking</span>
+        </div>
+      </div>
+
+      <!-- Desktop Navbar -->
+      <nav class="hidden items-center gap-6 md:flex">
+        <button onclick="navigateTo('home')" id="nav-home"
+          class="px-3 py-1.5 text-sm font-medium transition-colors text-[#B0E4CC] border-b-2 border-[#B0E4CC]">Beranda</button>
+
+        <!-- Public Portal buttons (hidden when logged in) -->
+        <span id="public-links" class="flex gap-6">
+          <button onclick="navigateTo('student-login')" id="nav-student-login"
+            class="px-3 py-1.5 text-sm font-medium text-gray-300 hover:text-white transition-colors">Mahasiswa</button>
+          <button onclick="navigateTo('admin-login')" id="nav-admin-login"
+            class="px-3 py-1.5 text-sm font-medium text-gray-300 hover:text-white transition-colors">Dosen
+            (Admin)</button>
+        </span>
+
+        <!-- Student Area links (dynamic) -->
+        <span id="student-links" class="hidden items-center gap-6">
+          <button onclick="navigateTo('booking')" id="nav-booking"
+            class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-300 hover:text-white transition-colors">
+            <i data-lucide="calendar" class="h-4 w-4"></i> Form Booking
+          </button>
+          <div class="flex items-center gap-3 pl-4 border-l border-white/20">
+            <span id="logged-student-badge"
+              class="text-xs text-gray-400 bg-white/5 px-2.5 py-1 rounded-full border border-white/10 max-w-[150px] truncate">
+              Mahasiswa</span>
+            <button onclick="logoutStudent()" title="Hapus Sesi Mahasiswa"
+              class="text-red-400 hover:text-red-300 transition-colors">
+              <i data-lucide="log-out" class="h-4.5 w-4.5"></i>
+            </button>
+          </div>
+        </span>
+
+        <!-- Admin Area links (dynamic) -->
+        <span id="admin-links" class="hidden items-center gap-6">
+          <button onclick="navigateTo('admin-dashboard')" id="nav-admin-dashboard"
+            class="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-300 hover:text-white transition-colors">
+            <i data-lucide="layout-dashboard" class="h-4 w-4"></i> Dashboard Admin
+          </button>
+          <div class="flex items-center gap-3 pl-4 border-l border-white/20">
+            <span class="text-xs text-[#B0E4CC] bg-[#285A48]/30 px-2.5 py-1 rounded-full border border-[#408A71]/30">
+              Admin Dosen</span>
+            <button onclick="logoutAdmin()" title="Keluar Admin"
+              class="text-red-400 hover:text-red-300 transition-colors">
+              <i data-lucide="log-out" class="h-4.5 w-4.5"></i>
+            </button>
+          </div>
+        </span>
+
+        <!-- Mobile Hamburger Button -->
+        <button onclick="toggleMobileMenu()"
+          class="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 hover:bg-white/5 md:hidden">
+          <i data-lucide="menu" id="hamburger-icon" class="h-5 w-5"></i>
+        </button>
+    </div>
+
+    <!-- Mobile Dropdown Navigation -->
+    <div id="mobile-menu" class="hidden border-t border-white/10 bg-[#091413]/98 px-6 py-4 md:hidden">
+      <div class="flex flex-col gap-3">
+        <button onclick="navigateTo('home')"
+          class="w-full text-left py-2.5 px-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-white/5">Beranda</button>
+
+        <div id="mobile-public-links" class="flex flex-col gap-3">
+          <button onclick="navigateTo('student-login')"
+            class="w-full text-left py-2.5 px-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-white/5">Mahasiswa</button>
+          <button onclick="navigateTo('admin-login')"
+            class="w-full text-left py-2.5 px-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-white/5">Dosen
+            (Admin)</button>
+        </div>
+
+        <div id="mobile-student-links" class="hidden flex-col gap-3">
+          <button onclick="navigateTo('booking')"
+            class="w-full text-left py-2.5 px-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-white/5 flex items-center gap-2">
+            <i data-lucide="calendar" class="h-4 w-4"></i> Form Booking Konsultasi
+          </button>
+          <div class="flex items-center justify-between py-2 px-3 bg-white/5 rounded-lg border border-white/5">
+            <span id="mobile-student-badge" class="text-xs text-gray-300 max-w-[180px] truncate">Mahasiswa</span>
+            <button onclick="logoutStudent()" class="flex items-center gap-1.5 text-xs text-red-400">
+              <i data-lucide="log-out" class="h-3.5 w-3.5"></i> Keluar
+            </button>
+          </div>
+        </div>
+
+        <div id="mobile-admin-links" class="hidden flex-col gap-3">
+          <button onclick="navigateTo('admin-dashboard')"
+            class="w-full text-left py-2.5 px-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-white/5 flex items-center gap-2">
+            <i data-lucide="layout-dashboard" class="h-4 w-4"></i> Dashboard Admin
+          </button>
+          <div
+            class="flex items-center justify-between py-2 px-3 bg-[#285A48]/20 rounded-lg border border-[#408A71]/20">
+            <span class="text-xs text-[#B0E4CC]">Admin Dosen</span>
+            <button onclick="logoutAdmin()" class="flex items-center gap-1.5 text-xs text-red-400">
+              <i data-lucide="log-out" class="h-3.5 w-3.5"></i> Keluar
+            </button>
+          </div>
+        </div>
+
+        <button onclick="navigateTo('features')"
+          class="w-full text-left py-2.5 px-3 rounded-lg text-sm font-medium text-gray-300 hover:bg-white/5">Fitur &
+          Panduan</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN DYNAMIC CONTAINER -->
+  <main class="flex-1 print-full-width">
+
+    <!-- ================= VIEW 1: HOME ================= -->
+    <div id="view-home" class="view-panel transition-all duration-300">
+
+      <!-- Hero Section -->
+      <section
+        class="relative overflow-hidden bg-gradient-to-br from-[#091413] via-[#102420] to-[#285A48] text-white py-16 px-6 lg:py-24 md:px-12">
+        <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(176,228,204,0.12),transparent_50%)]">
+        </div>
+        <div class="mx-auto max-w-5xl text-center relative z-10">
+
+          <div
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[#B0E4CC] text-xs font-mono mb-8 uppercase tracking-wider">
+            <span class="h-2 w-2 rounded-full bg-[#B0E4CC] inline-block animate-pulse"></span>
+            Sistem Booking Konsultasi Dosen PA - Realtime
+          </div>
+
+          <h1
+            class="font-display text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl max-w-4xl mx-auto leading-tight">
+            Solusi Praktis Konsultasi <span class="text-[#B0E4CC]">Akademik & Bimbingan</span>
+          </h1>
+
+          <p class="mt-6 text-base sm:text-lg text-gray-300 max-w-2xl mx-auto leading-relaxed">
+            Sistem reservasi jadwal interaktif bersama Dosen Pembimbing Akademik (PA)
+            program studi Teknik Informatika Universitas Jabal Ghafur berbasis paperless dengan integrasi WhatsApp.
+          </p>
+
+          <div class="mt-10 flex flex-wrap justify-center gap-4">
+            <button onclick="navigateTo('student-login')" id="hero-student-btn"
+              class="inline-flex items-center gap-2 bg-[#285A48] hover:bg-[#32705a] text-white font-semibold px-8 py-4 rounded-xl shadow-lg transition-all duration-300 transform hover:-translate-y-1">
+              Mulai Sebagai Mahasiswa <i data-lucide="arrow-right" class="h-5 w-5"></i>
+            </button>
+            <button onclick="navigateTo('admin-login')"
+              class="inline-flex items-center gap-2 bg-transparent text-white border border-white/20 hover:border-white/40 hover:bg-white/5 font-semibold px-8 py-4 rounded-xl transition-all duration-300">
+              Dosen / Admin
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Gateway Cards -->
+      <section class="py-12 px-6 max-w-7xl mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-8 -mt-10 relative z-20">
+
+        <!-- Student Card -->
+        <div
+          class="bg-white rounded-2xl border border-gray-200 p-8 shadow-xl hover:shadow-2xl transition-all duration-300 flex flex-col justify-between group">
+          <div>
+            <div class="h-12 w-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-6">
+              <i data-lucide="graduation-cap" class="h-6 w-6"></i>
+            </div>
+            <h3 class="font-display text-2xl font-bold text-gray-900">Gerbang Mahasiswa</h3>
+            <p class="mt-3 text-gray-600 text-sm leading-relaxed">
+              Ajukan bimbingan KRS, monitoring IPK, bimbingan tugas akhir/skripsi, konsultasi cuti, evaluasi studi, atau
+              pengaduan akademis lainnya langsung ke Dosen PA Anda.
+            </p>
+          </div>
+          <div class="mt-8 pt-6 border-t border-gray-100 flex items-center justify-between">
+            <span id="home-student-status-badge" class="text-[11px] text-gray-400">Gunakan NPM & Nama untuk
+              verifikasi</span>
+            <button onclick="navigateTo('booking')"
+              class="inline-flex items-center gap-1.5 text-sm font-bold text-[#285A48] group-hover:translate-x-1 transition-transform">
+              Silakan Booking <i data-lucide="arrow-right" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Admin Card -->
+        <div
+          class="bg-white rounded-2xl border border-gray-200 p-8 shadow-xl hover:shadow-2xl transition-all duration-300 flex flex-col justify-between group">
+          <div>
+            <div class="h-12 w-12 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center mb-6">
+              <i data-lucide="shield" class="h-6 w-6"></i>
+            </div>
+            <h3 class="font-display text-2xl font-bold text-gray-900">Portal Dosen PA & Admin</h3>
+            <p class="mt-3 text-gray-600 text-sm leading-relaxed">
+              Otorisasi khusus untuk para dosen PA dan Kepala Program Studi untuk memonitor, mengelola, menyaring
+              antrian bimbingan, serta mengunduh rekapitulasi data.
+            </p>
+          </div>
+          <div class="mt-8 pt-6 border-t border-gray-100 flex items-center justify-between">
+            <span id="home-admin-status-badge" class="text-[11px] text-gray-400">Verifikasi email & password
+              resmi</span>
+            <button onclick="navigateTo('admin-dashboard')"
+              class="inline-flex items-center gap-1.5 text-sm font-bold text-purple-800 group-hover:translate-x-1 transition-transform">
+              Manajemen Dashboard <i data-lucide="arrow-right" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Alur Penggunaan -->
+      <section class="bg-white border-y border-gray-200 py-16 px-6">
+        <div class="max-w-7xl mx-auto">
+          <div class="text-center max-w-xl mx-auto mb-12">
+            <h2 class="text-3xl font-extrabold text-gray-900 tracking-tight sm:text-4xl">Alur Aliran Penggunaan</h2>
+            <p class="mt-2 text-gray-500">Bagaimana proses pendaftaran jadwal bimbingan berlangsung sejak awal hingga
+              terhubung ke Dosen PA</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div class="flex flex-col items-center text-center p-4">
+              <div
+                class="h-16 w-16 rounded-full bg-[#E8F5E9] text-[#285A48] flex items-center justify-center font-bold text-xl mb-4 shadow-sm">
+                1</div>
+              <h4 class="font-semibold text-gray-950">Identitas Diri</h4>
+              <p class="text-xs text-gray-500 mt-2">Mahasiswa mengisi Identitas Valid (Nama dan NPM) terlebih dahulu.
+              </p>
+            </div>
+            <div class="flex flex-col items-center text-center p-4">
+              <div
+                class="h-16 w-16 rounded-full bg-[#E8F5E9] text-[#285A48] flex items-center justify-center font-bold text-xl mb-4 shadow-sm">
+                2</div>
+              <h4 class="font-semibold text-gray-950">Form Bimbingan</h4>
+              <p class="text-xs text-gray-500 mt-2">Memilih Dosen PA, melengkapi jadwal bimbingan & keperluan secara
+                rinci.</p>
+            </div>
+            <div class="flex flex-col items-center text-center p-4">
+              <div
+                class="h-16 w-16 rounded-full bg-[#E8F5E9] text-[#285A48] flex items-center justify-center font-bold text-xl mb-4 shadow-sm">
+                3</div>
+              <h4 class="font-semibold text-gray-950">Bukti Bimbingan</h4>
+              <p class="text-xs text-gray-500 mt-2">Sistem menerbitkan Bukti Bimbingan berformat QR Code & Tiket Resmi.
+              </p>
+            </div>
+            <div class="flex flex-col items-center text-center p-4">
+              <div
+                class="h-16 w-16 rounded-full bg-[#E8F5E9] text-[#285A48] flex items-center justify-center font-bold text-xl mb-4 shadow-sm">
+                4</div>
+              <h4 class="font-semibold text-gray-950">Hubungi Dosen</h4>
+              <p class="text-xs text-gray-500 mt-2">Hubungi via WhatsApp secara terstruktur otomatis yang disiapkan
+                sistem.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- footer -->
+      <footer class="bg-[#091413] text-white py-12 px-6">
+        <div
+          class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-gray-400">
+          <div class="flex items-center gap-2">
+            <i data-lucide="graduation-cap" class="h-5 w-5 text-[#B0E4CC]"></i>
+            <span>Universitas Jabal Ghafur - Fakultas Teknik Informatika</span>
+          </div>
+          <div>
+            &copy; 2026 UNIGHA - Sistem Booking Konsultasi Dosen PA
+          </div>
+        </div>
+      </footer>
+
+    </div>
+
+    <!-- ================= VIEW 2: STUDENT LOGIN ================= -->
+    <div id="view-student-login" class="view-panel hidden transition-all duration-300 py-12 px-6">
+      <div class="max-w-md mx-auto bg-white rounded-2xl border border-gray-200 shadow-2xl p-8">
+        <div class="text-center mb-8">
+          <div
+            class="mx-auto h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-4">
+            <i data-lucide="user-check" class="h-6 w-6"></i>
+          </div>
+          <h2 class="font-display text-2xl font-bold text-gray-900">Identitas Mahasiswa</h2>
+          <p class="mt-2 text-sm text-gray-500">Sebelum memulai reservasi konsultasi, silakan verifikasi data identitas
+            diri Anda di bawah ini.</p>
+        </div>
+
+        <form id="student-login-form" class="space-y-5" onsubmit="submitStudentLogin(event)">
+          <div id="student-login-error"
+            class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold"></div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase tracking-widest mb-2">Nama Lengkap</label>
+            <input type="text" id="student-login-name" placeholder="Contoh: Miffy Jewelry"
+              class="w-full px-4 py-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#285A48] focus:ring-4 focus:ring-[#285A48]/10 outline-none transition-all bg-gray-50/50"
+              required />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase tracking-widest mb-2">NPM (Nomor Pokok
+              Mahasiswa)</label>
+            <input type="text" id="student-login-npm" placeholder="Contoh: 2101010045"
+              class="w-full px-4 py-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#285A48] focus:ring-4 focus:ring-[#285A48]/10 outline-none transition-all bg-gray-50/50"
+              required />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase tracking-widest mb-2">Program Studi /
+              Jurusan</label>
+            <input type="text" value="Teknik Informatika" disabled
+              class="w-full px-4 py-3.5 text-sm rounded-xl border border-gray-200 bg-gray-100 text-gray-500 cursor-not-allowed font-medium" />
+          </div>
+
+          <button type="submit"
+            class="w-full inline-flex items-center justify-center gap-2 bg-[#285A48] hover:bg-[#32705a] text-white font-semibold py-4 rounded-xl shadow-lg transition-all duration-300">
+            Lanjut ke Booking <i data-lucide="arrow-right" class="h-4 w-4"></i>
+          </button>
+        </form>
+
+        <div class="mt-8 pt-6 border-t border-gray-100 flex items-start gap-2.5 text-xs text-gray-500">
+          <i data-lucide="help-circle" class="h-4 w-4 text-emerald-600 shrink-0 mt-0.5"></i>
+          <span>
+            <strong>Penting:</strong> Data ini akan digunakan langsung untuk membuat rekapitulasi data konsultasi ke
+            database & permohonan chat WA otomatis yang dikirim ke dosen wali.
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= VIEW 3: ADMIN LOGIN ================= -->
+    <div id="view-admin-login" class="view-panel hidden transition-all duration-300 py-12 px-6">
+      <div class="max-w-md mx-auto bg-white rounded-2xl border border-gray-200 shadow-2xl p-8">
+        <div class="text-center mb-8">
+          <div class="mx-auto h-12 w-12 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center mb-4">
+            <i data-lucide="lock" class="h-6 w-6"></i>
+          </div>
+          <h2 class="font-display text-2xl font-bold text-gray-900">Dosen (Admin)</h2>
+          <p class="mt-2 text-sm text-gray-500">Silakan login untuk memonitoring, menyortir, dan mengunduh data
+            reservasi bimbingan mahasiswa.</p>
+        </div>
+
+        <form id="admin-login-form" class="space-y-5" onsubmit="submitAdminLogin(event)">
+          <div id="admin-login-error"
+            class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold"></div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase tracking-widest mb-2">Email Admin</label>
+            <input type="email" id="admin-login-email" placeholder="admin@unigha.ac.id"
+              class="w-full px-4 py-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#285A48] focus:ring-4 focus:ring-[#285A48]/10 outline-none transition-all bg-gray-50/50"
+              required />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase tracking-widest mb-2">Password</label>
+            <input type="password" id="admin-login-password" placeholder="••••••••"
+              class="w-full px-4 py-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#285A48] focus:ring-4 focus:ring-[#285A48]/10 outline-none transition-all bg-gray-50/50"
+              required />
+          </div>
+
+          <div class="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-800 text-xs leading-relaxed">
+            <strong>Kredensial Publik Demo:</strong> <br />
+            Email: <code class="bg-white/70 px-1 py-0.5 rounded text-red-700 font-mono">admin@unigha.ac.id</code> <br />
+            Password: <code class="bg-white/70 px-1 py-0.5 rounded text-red-700 font-mono">admin123</code>
+          </div>
+
+          <button type="submit"
+            class="w-full bg-[#285A48] hover:bg-[#32705a] text-white font-semibold py-4 rounded-xl shadow-lg transition-all duration-300">
+            Masuk ke Dashboard
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= VIEW 4: BOOKING FORM ================= -->
+    <div id="view-booking" class="view-panel hidden transition-all duration-300 mx-auto max-w-7xl px-6 py-12 md:px-8">
+
+      <!-- Screen 4.1: Normal Input Form -->
+      <div id="booking-input-area" class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+
+        <!-- Info column card (Left) -->
+        <div
+          class="lg:col-span-5 bg-gradient-to-br from-[#102420] to-[#285A48] text-white rounded-3xl p-8 lg:p-10 shadow-xl flex flex-col justify-between relative overflow-hidden">
+          <div
+            class="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,rgba(176,228,204,0.1),transparent_50%)]">
+          </div>
+
+          <div class="space-y-6 relative z-10">
+            <span
+              class="px-3 py-1 bg-white/10 text-[#B0E4CC] text-[10px] font-bold font-mono tracking-wider rounded-full uppercase">Buku
+              Panduan & Aturan</span>
+            <h2 class="text-3xl font-extrabold tracking-tight font-display">Konsultasi Akademik</h2>
+            <p class="text-sm text-gray-200 leading-relaxed">
+              Setiap mahasiswa berhak mendapatkan pembinaan dan pendampingan akademis dari dosen PA dalam merencanakan
+              jenjang kuliah akademik yang cerah.
+            </p>
+
+            <div class="space-y-4 pt-4 border-t border-white/15">
+              <div class="flex items-start gap-3.5 text-xs">
+                <div class="h-6 w-6 rounded bg-[#E8F5E9]/15 flex items-center justify-center shrink-0 mt-0.5">
+                  <i data-lucide="clock" class="h-3.5 w-3.5 text-[#B0E4CC]"></i>
+                </div>
+                <div>
+                  <span class="font-semibold block mb-0.5 text-white">Waktu Pelayanan</span>
+                  <span class="text-gray-300">Harap memilih waktu kerja (Senin - Jumat | 08:00 - 16:00 WIB).</span>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3.5 text-xs">
+                <div class="h-6 w-6 rounded bg-[#E8F5E9]/15 flex items-center justify-center shrink-0 mt-0.5">
+                  <i data-lucide="map-pin" class="h-3.5 w-3.5 text-[#B0E4CC]"></i>
+                </div>
+                <div>
+                  <span class="font-semibold block mb-0.5 text-white">Area Pertemuan</span>
+                  <span class="text-gray-300">Ruangan Fakultas Teknik Universitas Jabal Ghafur atau media online
+                    konferensi.</span>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3.5 text-xs">
+                <div class="h-6 w-6 rounded bg-[#E8F5E9]/15 flex items-center justify-center shrink-0 mt-0.5">
+                  <i data-lucide="users" class="h-3.5 w-3.5 text-[#B0E4CC]"></i>
+                </div>
+                <div>
+                  <span class="font-semibold block mb-0.5 text-white">Misi Bimbingan</span>
+                  <span class="text-gray-300">Meliputi pengisian KRS dan KHS, evaluasi skripsi, bimbingan nilai IPK, dan
+                    perencanaan karir mahasiswa.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-12 pt-6 border-t border-white/10 text-[11px] text-gray-300/80 leading-relaxed relative z-10">
+            💡 <strong>Tips Sukses:</strong> Sebelum menghubungi bapak/ibu dosen PA, pastikan berkas administrasi
+            pendukung (seperti draft KRS, KHS, atau skripsi) sudah disiapkan.
+          </div>
+        </div>
+
+        <!-- Inputs and File drop box (Right) -->
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-gray-200 shadow-xl p-8 lg:p-10">
+          <h3 class="font-display text-2xl font-bold text-gray-900 mb-2">Buat Janji Konsultasi</h3>
+          <p class="text-xs text-gray-500 mb-8">Silakan lengkapi formulir di bawah ini dengan jadwal yang sesuai. Data
+            diri Anda terisi otomatis.</p>
+
+          <form id="booking-form" class="space-y-6" onsubmit="submitBooking(event)">
+            <div id="booking-error"
+              class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
+            </div>
+
+            <!-- Pre-filled Student Session Header -->
+            <div
+              class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 p-4.5 rounded-2xl border border-gray-150 text-xs text-gray-600">
+              <div>
+                <span class="text-gray-400 block mb-0.5">Nama Mahasiswa (Aktif)</span>
+                <span id="booking-student-name" class="font-bold text-gray-900 text-sm">-</span>
+              </div>
+              <div>
+                <span class="text-gray-400 block mb-0.5">NPM / ID</span>
+                <span id="booking-student-npm" class="font-mono font-bold text-gray-900 text-sm">-</span>
+              </div>
+            </div>
+
+            <!-- Lecturer selection -->
+            <div>
+              <label class="block text-xs font-bold text-gray-700 uppercase tracking-widest mb-2.5">Pilih Dosen
+                Bimbingan Akademik (PA)</label>
+              <select id="booking-lecturer-select"
+                class="w-full px-4 py-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#285A48] focus:ring-4 focus:ring-[#285A48]/10 outline-none transition-all bg-gray-50">
+                <!-- Driven dynamically by javascript -->
+              </select>
+            </div>
+
+            <!-- Schedule Dates -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase tracking-widest mb-2.5">Tanggal
+                  Konsultasi</label>
+                <input type="date" id="booking-date"
+                  class="w-full px-4 py-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#285A48] focus:ring-4 focus:ring-[#285A48]/10 outline-none transition-all cursor-pointer bg-gray-50"
+                  required />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-gray-700 uppercase tracking-widest mb-2.5">Jam / Waktu
+                  Konsultasi</label>
+                <input type="time" id="booking-time"
+                  class="w-full px-4 py-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#285A48] focus:ring-4 focus:ring-[#285A48]/10 outline-none transition-all cursor-pointer bg-gray-50"
+                  required />
+              </div>
+            </div>
+
+            <!-- Drag & Drop Attachment (Simulation) -->
+            <div>
+              <label class="block text-xs font-bold text-gray-700 uppercase tracking-widest mb-2.5">Lampirkan Surat /
+                Dokumen Pendukung (Opsional)</label>
+              <div id="drop-zone"
+                class="w-full border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all duration-200 flex flex-col items-center justify-center border-gray-200 hover:border-gray-300 bg-gray-50/40"
+                onclick="triggerFileSelect()">
+                <input type="file" id="booking-file-input" class="hidden" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                  onchange="handleFileSelected(event)" />
+                <div id="drop-zone-idle" class="space-y-1.5 text-center">
+                  <div class="mx-auto h-11 w-11 rounded-xl bg-gray-100 flex items-center justify-center text-gray-500">
+                    <i data-lucide="download" class="h-5 w-5"></i>
+                  </div>
+                  <div class="text-xs font-bold text-gray-800">Pilih Berkas atau Letakkan di sini</div>
+                  <div class="text-[10px] text-gray-400 max-w-sm">PDF, DOCX, JPG, atau PNG (Maks. 5MB)</div>
+                </div>
+                <!-- Selected UI -->
+                <div id="drop-zone-selected" class="hidden space-y-2">
+                  <div
+                    class="mx-auto h-11 w-11 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-800">
+                    <i data-lucide="file-check" class="h-5 w-5"></i>
+                  </div>
+                  <div id="selected-file-name" class="text-xs font-bold text-gray-900 truncate max-w-xs mx-auto">
+                    nama_berkas.pdf</div>
+                  <button type="button" onclick="clearSelectedFile(event)"
+                    class="text-[10px] text-red-600 font-bold hover:underline">Hapus Berkas</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Keperluan -->
+            <div>
+              <label class="block text-xs font-bold text-gray-700 uppercase tracking-widest mb-2.5">Uraian Keperluan /
+                Pembahasan Akademis</label>
+              <textarea id="booking-reason"
+                placeholder="Contoh: Ingin melakukan pembacaan transkrip nilai bimbingan KRS, mengajukan konsultasi proposal metodologi bab 3 skripsi..."
+                rows="4"
+                class="w-full px-4 py-3.5 text-sm rounded-xl border border-gray-200 focus:border-[#285A48] focus:ring-4 focus:ring-[#285A48]/10 outline-none transition-all resize-none bg-gray-50"
+                required></textarea>
+            </div>
+
+            <!-- Submit action -->
+            <button type="submit" id="booking-submit-btn"
+              class="w-full inline-flex items-center justify-center gap-2 text-white bg-[#285A48] hover:bg-[#32705a] font-semibold py-4 rounded-xl shadow-lg transition-all duration-300">
+              Proses Booking Reservasi
+            </button>
+          </form>
+
+        </div>
+
+      </div>
+
+      <!-- Screen 4.2: Success Screen Receipt / Ticket -->
+      <div id="booking-success-area"
+        class="hidden max-w-2xl mx-auto bg-white rounded-3xl border border-emerald-200 shadow-2xl overflow-hidden print:border-none print:shadow-none transition-all">
+        <div class="bg-[#285A48] px-8 py-10 text-white text-center flex flex-col items-center">
+          <div class="h-16 w-16 bg-white/10 rounded-full flex items-center justify-center mb-4 text-[#B0E4CC]">
+            <i data-lucide="check-circle" class="h-10 w-10"></i>
+          </div>
+          <h2 class="text-2xl font-extrabold tracking-tight">Reservasi Jadwal Berhasil!</h2>
+          <p id="success-ticket-id" class="text-[#B0E4CC] text-xs font-mono uppercase tracking-wider mt-1.5">ID TIKET: -
+          </p>
+        </div>
+
+        <div class="p-8 space-y-6">
+          <p class="text-sm text-gray-600 text-center leading-relaxed">
+            Selamat! Tiket booking bimbingan Anda telah tersimpan secara realtime di sistem database TBS.
+            <strong> Langkah selanjutnya:</strong> Hubungi Dosen Wali Anda lewat tombol pesan otomatis berikut untuk
+            konfirmasi.
+          </p>
+
+          <!-- Ticket Card wrapper -->
+          <div class="bg-[#F8FAF9] rounded-2xl border border-gray-200/80 p-6 space-y-5 shadow-sm relative">
+            <div class="absolute top-4 right-4 text-[10px] text-gray-400 font-mono">OFFICIAL COPY</div>
+            <h3 class="font-bold text-gray-900 border-b border-gray-100 pb-3 text-sm tracking-wide uppercase">Rangkuman
+              Bukti Booking</h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div>
+                <span class="text-gray-400 block mb-0.5">Nama Mahasiswa</span>
+                <span id="succ-name" class="font-semibold text-gray-950 text-sm">-</span>
+              </div>
+              <div>
+                <span class="text-gray-400 block mb-0.5">NPM (ID)</span>
+                <span id="succ-npm" class="font-mono font-semibold text-gray-950 text-sm">-</span>
+              </div>
+              <div>
+                <span class="text-gray-400 block mb-0.5">Dosen Bimbingan Akademik</span>
+                <span id="succ-dosen" class="font-semibold text-emerald-900 text-sm">-</span>
+              </div>
+              <div>
+                <span class="text-gray-400 block mb-0.5">NIDN Wali</span>
+                <span id="succ-nidn" class="font-mono text-gray-700 text-sm">-</span>
+              </div>
+              <div>
+                <span class="text-gray-400 block mb-0.5">Hari / Tanggal Konsultasi</span>
+                <span id="succ-tgl" class="font-semibold text-gray-950 text-sm">-</span>
+              </div>
+              <div>
+                <span class="text-gray-400 block mb-0.5">Jam / Waktu Pertemuan</span>
+                <span id="succ-jam" class="font-semibold text-gray-950 text-sm flex items-center gap-1"></span>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-gray-100 text-xs">
+              <span class="text-gray-400 block mb-1">Keperluan & Topik Diskusi</span>
+              <p id="succ-keperluan"
+                class="text-gray-700 leading-relaxed italic bg-white p-3 rounded-xl border border-gray-100"></p>
+            </div>
+
+            <div id="succ-file-badge-container"
+              class="hidden flex items-center gap-2 text-xs bg-emerald-100/50 text-emerald-950 px-3 py-2.5 rounded-xl border border-emerald-100">
+              <i data-lucide="file-check" class="h-4.5 w-4.5 text-emerald-700 shrink-0"></i>
+              <span class="truncate"><strong>Lampiran Berkas:</strong> <span id="succ-filename"></span></span>
+            </div>
+          </div>
+
+          <!-- Interaction Box Actions & QR -->
+          <div
+            class="bg-emerald-50 rounded-2xl border border-emerald-100 p-6 flex flex-col sm:flex-row items-center gap-6">
+
+            <!-- FILTER UBAH JADI SEPERTI INI: -->
+            <div
+              class="flex flex-col items-center shrink-0 w-48 bg-white p-4.5 rounded-xl border border-emerald-100 shadow-inner">
+              <img id="succ-qr-img" src="" alt="QR Kode WA" class="w-40 h-40 object-contain" />
+              <span class="text-[9px] text-gray-400 font-mono mt-2 tracking-widest uppercase">SCAN UNTUK CHAT</span>
+            </div>
+
+            <!-- WA Text Action list -->
+            <div class="space-y-4 w-full">
+              <div class="space-y-1">
+                <h4 class="font-bold text-emerald-950 text-sm flex items-center gap-1.5">
+                  <i data-lucide="smartphone" class="h-4 w-4 text-emerald-700"></i> Hubungi via WhatsApp
+                </h4>
+                <p class="text-xs text-emerald-900/85 leading-relaxed">
+                  Scan gambar QR Code di samping menggunakan ponsel pintar Anda atau tekan langsung tombol tindakan di
+                  bawah ini untuk memulai chat.
+                </p>
+              </div>
+
+              <!-- Button triggers -->
+              <div class="flex flex-col gap-2">
+                <a id="succ-wa-btn-anchor" href="#" target="_blank"
+                  class="w-full inline-flex items-center justify-center gap-2 bg-[#285A48] hover:bg-[#1f4537] text-white text-xs font-bold py-3.5 rounded-xl transition-all duration-300 text-center">
+                  💬 Kirim Pesan Konfirmasi Dosen
+                </a>
+
+                <div class="flex gap-2">
+                  <button onclick="window.print()"
+                    class="flex-1 inline-flex items-center justify-center gap-1.5 border border-emerald-800/30 text-emerald-900 bg-white hover:bg-emerald-100/30 text-xs font-semibold py-2.5 rounded-lg transition-colors">
+                    Cetak Bukti Booking
+                  </button>
+                  <button onclick="backToNewBooking()"
+                    class="flex-1 inline-flex items-center justify-center gap-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold py-2.5 rounded-lg transition-colors">
+                    Buat Booking Baru
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ================= VIEW 5: ADMIN DASHBOARD ================= -->
+    <div id="view-admin-dashboard"
+      class="view-panel hidden transition-all duration-300 mx-auto max-w-7xl px-6 py-12 md:px-8 space-y-10">
+
+      <!-- Top header panel -->
+      <div
+        class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 pb-6 border-b border-gray-200">
+        <div>
+          <h1 class="font-sans text-3xl font-extrabold text-gray-900 tracking-tight sm:text-4xl">Dashboard Dosen PA &
+            Monitoring</h1>
+          <p class="mt-2 text-sm text-gray-500">Realtime monitoring reservasi jadwal konsultasi bimbingan akademik
+            Teknik Informatika UNIGHA.</p>
+        </div>
+
+        <div class="flex items-center gap-3 no-print">
+          <button onclick="syncLocalData()"
+            class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 bg-white hover:bg-gray-50 transition-colors">
+            <i data-lucide="refresh-cw" class="h-4 w-4 text-emerald-700"></i> Sinkronkan Realtime
+          </button>
+          <button onclick="window.print()"
+            class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#285A48] hover:bg-[#32705a] text-xs font-semibold text-white shadow-sm transition-colors">
+            <i data-lucide="download" class="h-4 w-4"></i> REKAP / Cetak PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Stat item 1 -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm flex items-center gap-5">
+          <div class="h-12 w-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+            <i data-lucide="users" class="h-6 w-6"></i>
+          </div>
+          <div>
+            <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">Total Antrean
+              Booking</span>
+            <span id="stat-total" class="text-3xl font-extrabold text-gray-950 mt-1 block">0</span>
+          </div>
+        </div>
+
+        <!-- Stat item 2 -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm flex items-center gap-5">
+          <div class="h-12 w-12 rounded-xl bg-orange-50 text-orange-700 flex items-center justify-center shrink-0">
+            <i data-lucide="calendar" class="h-6 w-6"></i>
+          </div>
+          <div>
+            <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">Jadwal Bimbingan Hari
+              Ini</span>
+            <span id="stat-today" class="text-3xl font-extrabold text-gray-950 mt-1 block">0</span>
+          </div>
+        </div>
+
+        <!-- Stat item 3 -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm flex items-center gap-5">
+          <div class="h-12 w-12 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+            <i data-lucide="trending-up" class="h-6 w-6"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider block">Dosen PA Terbanyak</span>
+            <span id="stat-favorite" class="text-sm font-extrabold text-gray-950 mt-1 truncate block">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Table Wrapper -->
+      <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+
+        <!-- Search bar controls -->
+        <div
+          class="p-6 border-b border-gray-150 flex flex-col sm:flex-row items-center justify-between gap-4 bg-gray-50/50 no-print">
+          <div class="space-y-1 text-center sm:text-left self-stretch">
+            <h3 class="font-bold text-gray-900 text-sm">Tabel Hasil Rekapitulasi</h3>
+            <p class="text-[11px] text-gray-400">Menampilkan data pengajuan, jadwal, lampiran & topik pembicaraan
+              mahasiswa.</p>
+          </div>
+
+          <div class="relative w-full sm:w-80">
+            <input type="text" id="admin-search-input" oninput="updateAdminTable()"
+              placeholder="Cari nama, NPM, atau dosen wali..."
+              class="w-full pl-4 pr-10 py-2 text-xs rounded-xl border border-gray-200 focus:border-[#285A48] focus:ring-4 focus:ring-[#285A48]/10 outline-none transition-all bg-white" />
+          </div>
+        </div>
+
+        <!-- Table Grid element -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-gray-50 border-b border-gray-150 text-gray-400 font-bold uppercase tracking-wider">
+                <th class="px-6 py-4 text-[10px]">ID Tiket</th>
+                <th class="px-6 py-4 text-[10px]">Mahasiswa</th>
+                <th class="px-6 py-4 text-[10px]">Dosen Wali (PA)</th>
+                <th class="px-6 py-4 text-[10px]">Jadwal / Waktu</th>
+                <th class="px-6 py-4 text-[10px]">Topik / Keperluan</th>
+                <th class="px-6 py-4 text-[10px]">Lampiran</th>
+                <th class="px-6 py-4 text-[10px] text-center no-print">Tindakan</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body" class="divide-y divide-gray-150">
+              <!-- Rendered dynamically via JS -->
+            </tbody>
+          </table>
+          <div id="table-empty-state" class="hidden py-20 text-center space-y-3">
+            <div class="text-[#285A48]/30 mx-auto w-12 h-12 flex items-center justify-center bg-[#E8F5E9] rounded-full">
+            </div>
+            <p class="font-semibold text-gray-900 text-sm">Tidak Ada Rekaman Booking Ditemukan</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ================= VIEW 6: FEATURES & GUIDES ================= -->
+      <div id="view-features"
+        class="view-panel hidden transition-all duration-300 mx-auto max-w-7xl px-6 py-12 md:px-8 space-y-12">
+
+        <!-- Top informational header -->
+        <div class="text-center max-w-2xl mx-auto space-y-4">
+          <span
+            class="px-3 py-1 bg-[#285A48]/10 text-[#285A48] text-xs font-bold font-mono tracking-wider rounded-full uppercase">Portal
+            Informasi & Panduan</span>
+          <h1 class="font-sans text-3xl font-extrabold text-gray-900 tracking-tight sm:text-4xl">Cara Kerja & Data Dosen
+            PA</h1>
+          <p class="text-sm text-gray-500 leading-relaxed">
+            Sistem Booking Konsultasi Dosen Wali dirancang untuk memudahkan mahasiswa Teknik Informatika Universitas
+            Jabal
+            Ghafur mendapatkan reservasi jadwal bimbingan secara cepat dan efisien.
+          </p>
+        </div>
+
+        <!-- Info Feature list -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div class="bg-white border border-gray-200/80 rounded-2xl p-6.5 shadow-sm space-y-4">
+            <div class="h-10 w-10 bg-emerald-50 text-emerald-700 rounded-lg flex items-center justify-center">
+              <i data-lucide="smartphone" class="h-5 w-5"></i>
+            </div>
+            <h3 class="font-bold text-gray-950 text-base">WhatsApp Direct Link</h3>
+            <p class="text-xs text-gray-600 leading-relaxed">
+              Menghilangkan kerepotan mengetik teks permohonan bimbingan secara manual. Sistem kami secara otomatis
+              menyusun dan memprogram teks yang sopan dan teratur.
+            </p>
+          </div>
+
+          <div class="bg-white border border-gray-200/80 rounded-2xl p-6.5 shadow-sm space-y-4">
+            <div class="h-10 w-10 bg-[#E8F5E9] text-[#285A48] rounded-lg flex items-center justify-center">
+              <i data-lucide="database" class="h-5 w-5"></i>
+            </div>
+            <h3 class="font-bold text-gray-950 text-base">Realtime Google Sheet Sync</h3>
+            <p class="text-xs text-gray-600 leading-relaxed">
+              Semua rekaman tiket bimbingan disimpan secara realtime di google sheet cloud. Memudahkan admin atau
+              kaprodi
+              memeriksa rekam bimbingan tiap mahasiswa.
+            </p>
+          </div>
+
+          <div class="bg-white border border-gray-200/80 rounded-2xl p-6.5 shadow-sm space-y-4">
+            <div class="h-10 w-10 bg-purple-50 text-purple-700 rounded-lg flex items-center justify-center">
+              <i data-lucide="lock" class="h-5 w-5"></i>
+            </div>
+            <h3 class="font-bold text-gray-950 text-base">Protected Admin Dashboard</h3>
+            <p class="text-xs text-gray-600 leading-relaxed">
+              Akses statistik rekap dilindungi oleh gerbang sandi, sehingga mahasiswa lain tidak dapat melihat riwayat
+              mahasiswa lainnya demi menjaga privasi.
+            </p>
+          </div>
+        </div>
+
+        <!-- Active Contacts list -->
+        <div class="bg-white border border-gray-200 rounded-2xl p-8 space-y-6 shadow-sm">
+          <div
+            class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-gray-100 pb-5">
+            <div class="space-y-1">
+              <h2 class="text-xl font-bold text-gray-900 flex items-center gap-1.5">
+                <i data-lucide="shield-check" class="h-5 w-5 text-emerald-700"></i> Daftar Resmi Dosen PA Program Studi
+              </h2>
+              <p class="text-xs text-gray-400">Gunakan daftar kontak resmi di bawah ini untuk memulai komunikasi
+                akademis
+                langsung.</p>
+            </div>
+            <span
+              class="text-xs text-[#285A48] bg-emerald-50 border border-emerald-100 px-3 py-1 rounded-full font-mono font-bold"
+              id="features-lecturers-count">11 DOSEN WA</span>
+          </div>
+
+          <div id="features-lecturer-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Dynamic values rendered by script -->
+          </div>
+        </div>
+
+        <!-- FAQ Accordion section -->
+        <div class="space-y-6">
+          <h2 class="text-xl font-bold text-gray-900 flex items-center gap-1.5">
+            <i data-lucide="help-circle" class="h-5 w-5 text-[#285A48]"></i> Panduan & Pertanyaan Umum (FAQ)
+          </h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs leading-relaxed">
+            <div class="space-y-2 bg-white/60 p-5 rounded-xl border border-gray-200">
+              <h4 class="font-bold text-gray-900">1. Bagaimana jika bapak/ibu dosen tidak merespon di WhatsApp?</h4>
+              <p class="text-gray-600">Berikan waktu jeda sekitar satu atau dua hari kerja terlebih dahulu karena dosen
+                wali memiliki kepanitiaan, jam mengajar, dan urusan administrasi lainnya.</p>
+            </div>
+            <div class="space-y-2 bg-white/60 p-5 rounded-xl border border-gray-200">
+              <h4 class="font-bold text-gray-900">2. Apakah diperbolehkan tidak melampirkan berkas?</h4>
+              <p class="text-gray-600">Boleh, unggahan dokumen seperti foto, transkrip, maupun surat cuti bersifat
+                opsional dan opsional.</p>
+            </div>
+            <div class="space-y-2 bg-white/60 p-5 rounded-xl border border-gray-200">
+              <h4 class="font-bold text-gray-900">3. Bisakah identitas dirubah sesaat setelah mengisi?</h4>
+              <p class="text-gray-600">Sangat bisa. Anda tinggal menekan tombol Keluar di pojok navigasi atas untuk
+                melepas informasi profil pada browser ini.</p>
+            </div>
+            <div class="space-y-2 bg-white/60 p-5 rounded-xl border border-gray-200">
+              <h4 class="font-bold text-gray-900">4. Untuk siapakah platform bimbingan ini dibuat?</h4>
+              <p class="text-gray-600">Khusus digunakan bagi seluruh sivitas dan mahasiswa aktif tingkat sarjana program
+                studi Teknik Informatika Universitas Jabal Ghafur.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+  </main>
+
+
+  <!-- ================= MASTER JAVASCRIPT LOGIC ================= -->
+  <script>
+    // 1. DATA MASTER DOSEN (TECHNICAL STATICS OBJECT)
+    const LECTURERS = [
+      { nidn: "1312058702", nama: "Junaidi Salat, S.Kom., M.Kom", whatsApp: "6285206475885" },
+      { nidn: "0131128303", nama: "Muhammad Ichsan, S.T., M.Kom", whatsApp: "6285373878014" },
+      { nidn: "0031127105", nama: "Husaini, S.T., M.Kom", whatsApp: "6282362817335" },
+      { nidn: "1302129101", nama: "Mukhsin Nuzula, S.T., M.T", whatsApp: "6285275242560" },
+      { nidn: "1302128802", nama: "Cut Lilis Setiawati, S.T., M.T", whatsApp: "6285277282100" },
+      { nidn: "1310068702", nama: "Fitriyani, S.T., M.T", whatsApp: "6285360506613" },
+      { nidn: "1303108501", nama: "Zikrul Khalid, S.T., M.T", whatsApp: "6285217171948" },
+      { nidn: "0127038502", nama: "Maryanti, S.Pd., M.Pd", whatsApp: "6285188561588" },
+      { nidn: "1320119001", nama: "Ilal Mahdi, S.T., M.T", whatsApp: "6285277803010" },
+      { nidn: "0115078505", nama: "Laila Qadriah, S.Si., M.S", whatsApp: "6281262156314" },
+      { nidn: "0115078506", nama: "Zulfa Razi, S.Pd., M.Si", whatsApp: "6285277734303" }
+    ];
+
+    // 2. STATE MANAGER VARIABLES
+    let currentView = "home";
+    let studentName = null;
+    let studentNpm = null;
+    let isAdminLoggedIn = false;
+    let bookingsList = [];
+    let uploadedFileCache = null;
+    let sheetUrl = "";
+
+
+    // 4. ON INIT WINDOW RUNNERS
+    window.addEventListener("DOMContentLoaded", () => {
+      // Setup Initial LocalStorage Cache Check
+      // Ganti bagian ini:
+      const storedBookings = localStorage.getItem("unigha_bookings");
+      if (!storedBookings) {
+        localStorage.setItem("unigha_bookings", JSON.stringify([])); // Gunakan [] jika initialMockBookings tidak ada
+        bookingsList = [];
+      } else {
+        try {
+          bookingsList = JSON.parse(storedBookings);
+        } catch (e) {
+          bookingsList = [];
+        }
+      }
+
+      // Read configured sheet url
+      sheetUrl = localStorage.getItem("unigha_sheet_url") || "https://script.google.com/macros/s/AKfycbzL-M4lj5e1mnGh7gNvadNENI0436_fIsB7Z4eeqi7QvedjqeYDR2awGfqye997J2Bieg/exec";
+      const sheetInputEl = document.getElementById("sheet-url-input");
+      if (sheetInputEl) {
+        sheetInputEl.value = sheetUrl;
+      }
+
+      // Sesi Student Restore
+      studentName = localStorage.getItem("student_name");
+      studentNpm = localStorage.getItem("student_npm");
+
+      // Sesi Admin Restore
+      const adminCookie = localStorage.getItem("admin_logged_in");
+      if (adminCookie === "true") {
+        isAdminLoggedIn = true;
+      }
+
+      // Initialize UI Builders
+      buildLecturerDropdown();
+      buildFeaturesContactList();
+      updateSesiUI();
+
+      // Trigger Icons Drawing
+      lucide.createIcons();
+    });
+
+    // 4.5 DATE AND TIME FORMATTERS FOR GOOGLE SHEETS RAW PARSES
+    function formatAppDate(dateStr) {
+      if (!dateStr) return "";
+      try {
+        // Jika sudah format yyyy-mm-dd (bersih), langsung kembalikan versi format lokal
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+          const parts = dateStr.split("-");
+          const d = new Date(parts[0], parts[1] - 1, parts[2]);
+          return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+        const d = new Date(dateStr);
+        if (!isNaN(d.getTime())) {
+          // Lewati jika ini sebenarnya kolom waktu dari spreadsheet yang melandaskan tahun 1899 secara otomatis
+          if (d.getFullYear() === 1899) {
+            return "";
+          }
+          return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+      } catch (e) { }
+      return dateStr;
+    }
+
+    function formatAppTime(timeStr) {
+      if (!timeStr) return "";
+      try {
+        // Deteksi jika berupa string tanggal panjang dari Apps Script mewakili waktu (e.g., Sat Dec 30 1899)
+        if (timeStr.includes("1899") || timeStr.includes("GMT") || (timeStr.includes(":") && timeStr.length > 10)) {
+          const d = new Date(timeStr);
+          if (!isNaN(d.getTime())) {
+            const hours = d.getHours().toString().padStart(2, '0');
+            const minutes = d.getMinutes().toString().padStart(2, '0');
+            return `${hours}:${minutes}`;
+          }
+        }
+        // Jika format sudah clean HH:MM:SS atau HH:MM, ambil HH:MM saja
+        const match = timeStr.match(/^(\d{2}):(\d{2})/);
+        if (match) {
+          return `${match[1]}:${match[2]}`;
+        }
+      } catch (e) { }
+      return timeStr;
+    }
+
+    // 5. TOAST NOTIFIER HELPER
+    function showToast(message) {
+      const element = document.getElementById("toast");
+      const textNode = document.getElementById("toast-message");
+
+      textNode.textContent = message;
+      element.classList.remove("opacity-0", "translate-y-[-20px]", "pointer-events-none");
+      element.classList.add("opacity-1", "translate-y-0");
+
+      setTimeout(() => {
+        element.classList.remove("opacity-1", "translate-y-0");
+        element.classList.add("opacity-0", "translate-y-[-20px]", "pointer-events-none");
+      }, 4000);
+    }
+
+    // 6. ROUTING VIEW CONTROLLER
+    function navigateTo(viewName) {
+      // Router Guards Checks
+      if (viewName === "booking" && !studentName) {
+        showToast("Mohon verifikasi identitas mahasiswa terlebih dahulu!");
+        navigateTo("student-login");
+        return;
+      }
+      if (viewName === "admin-dashboard" && !isAdminLoggedIn) {
+        showToast("Otoritas dibatasi! Silakan login admin terlebih dahulu.");
+        navigateTo("admin-login");
+        return;
+      }
+
+      // Hide all panels
+      const views = document.querySelectorAll(".view-panel");
+      views.forEach(v => v.classList.add("hidden"));
+
+      // Show targeted view
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) {
+        target.classList.remove("hidden");
+        currentView = viewName;
+      }
+
+      // Re-Highlight Desktop Navbar menus
+      const navButtons = document.querySelectorAll("nav button");
+      navButtons.forEach(btn => {
+        btn.classList.remove("text-[#B0E4CC]", "border-b-2", "border-[#B0E4CC]");
+        btn.classList.add("text-gray-300");
+      });
+
+      const currentActiveNav = document.getElementById(`nav-${viewName}`);
+      if (currentActiveNav) {
+        currentActiveNav.classList.remove("text-gray-300");
+        currentActiveNav.classList.add("text-[#B0E4CC]", "border-b-2", "border-[#B0E4CC]");
+      }
+
+      // Custom triggers on navigate
+      if (viewName === "admin-dashboard") {
+        updateAdminTable();
+      }
+      if (viewName === "booking") {
+        // Pre-fill labels
+        document.getElementById("booking-student-name").textContent = studentName;
+        document.getElementById("booking-student-npm").textContent = studentNpm;
+      }
+
+      // Close mobile drawer menu
+      document.getElementById("mobile-menu").classList.add("hidden");
+      document.getElementById("hamburger-icon").setAttribute("data-lucide", "menu");
+
+      lucide.createIcons();
+      window.scrollTo(0, 0);
+    }
+
+    // Toggle Hamburger Menu
+    function toggleMobileMenu() {
+      const menu = document.getElementById("mobile-menu");
+      const isClosed = menu.classList.contains("hidden");
+      const icon = document.getElementById("hamburger-icon");
+
+      if (isClosed) {
+        menu.classList.remove("hidden");
+        icon.setAttribute("data-lucide", "x");
+      } else {
+        menu.classList.add("hidden");
+        icon.setAttribute("data-lucide", "menu");
+      }
+      lucide.createIcons();
+    }
+
+    // 7. BUILDERS DATA UTILITIES
+    function buildLecturerDropdown() {
+      const select = document.getElementById("booking-lecturer-select");
+      select.innerHTML = "";
+      LECTURERS.forEach((lec, idx) => {
+        const option = document.createElement("option");
+        option.value = idx;
+        option.textContent = ` ${lec.nama} - NIDN: ${lec.nidn}`;
+        select.appendChild(option);
+      });
+    }
+
+    function buildFeaturesContactList() {
+      const container = document.getElementById("features-lecturer-grid");
+      container.innerHTML = "";
+
+      LECTURERS.forEach(lec => {
+        const div = document.createElement("div");
+        div.className = "p-4 rounded-xl border border-gray-150/80 bg-gray-50/50 flex flex-col justify-between gap-3 text-xs";
+        div.innerHTML = `
+          <div>
+            <span class="text-[10px] text-gray-400 font-mono block">NIDN: ${lec.nidn}</span>
+            <span class="font-bold text-gray-900 mt-1 block h-10 line-clamp-2">${lec.nama}</span>
+          </div>
+          <div class="pt-2 border-t border-gray-150 flex items-center justify-between text-[11px]">
+            <span class="text-gray-400 font-medium">WhatsApp Aktif:</span>
+            <a href="https://wa.me/${lec.whatsApp}" target="_blank" class="font-bold text-emerald-800 hover:underline">
+              +${lec.whatsApp} 
+            </a>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+
+      document.getElementById("features-lecturers-count").textContent = `${LECTURERS.length} DOSEN TERDAFTAR`;
+    }
+
+    // 8. SESSION CONTROLLER
+    function updateSesiUI() {
+      // 1. Desktop Check student
+      if (studentName) {
+        document.getElementById("public-links").classList.add("hidden");
+        document.getElementById("mobile-public-links").classList.add("hidden");
+
+        document.getElementById("student-links").classList.remove("hidden");
+        document.getElementById("student-links").classList.add("flex");
+        document.getElementById("mobile-student-links").classList.remove("hidden");
+        document.getElementById("mobile-student-links").classList.add("flex");
+
+        document.getElementById("logged-student-badge").textContent = ` ${studentName}`;
+        document.getElementById("mobile-student-badge").textContent = ` ${studentName}`;
+
+        // Change Hero Action Button
+        document.getElementById("hero-student-btn").innerHTML = `Lanjutkan Pengisian Booking <i data-lucide="arrow-right" class="h-5 w-5"></i>`;
+        document.getElementById("home-student-status-badge").innerHTML = `<span class="text-xs font-semibold px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-full">Sesi Mahasiswa: ${studentName}</span>`;
+      } else {
+        document.getElementById("public-links").classList.remove("hidden");
+        document.getElementById("mobile-public-links").classList.remove("hidden");
+
+        document.getElementById("student-links").classList.add("hidden");
+        document.getElementById("student-links").classList.remove("flex");
+        document.getElementById("mobile-student-links").classList.add("hidden");
+        document.getElementById("mobile-student-links").classList.remove("flex");
+
+        // Restore Hero action buttons
+        document.getElementById("hero-student-btn").innerHTML = `Mulai Sebagai Mahasiswa <i data-lucide="arrow-right" class="h-5 w-5"></i>`;
+        document.getElementById("home-student-status-badge").textContent = "Gunakan NPM & Nama untuk verifikasi";
+      }
+
+      // 2. Desktop Check admin
+      if (isAdminLoggedIn) {
+        document.getElementById("public-links").classList.add("hidden");
+        document.getElementById("mobile-public-links").classList.add("hidden");
+
+        document.getElementById("admin-links").classList.remove("hidden");
+        document.getElementById("admin-links").classList.add("flex");
+        document.getElementById("mobile-admin-links").classList.remove("hidden");
+        document.getElementById("mobile-admin-links").classList.add("flex");
+
+        document.getElementById("home-admin-status-badge").innerHTML = `<span class="text-xs font-semibold px-2.5 py-0.5 bg-purple-100 text-purple-800 rounded-full">Admin Dosen Aktif</span>`;
+      } else {
+        document.getElementById("admin-links").classList.add("hidden");
+        document.getElementById("admin-links").classList.remove("flex");
+        document.getElementById("mobile-admin-links").classList.add("hidden");
+        document.getElementById("mobile-admin-links").classList.remove("flex");
+
+        document.getElementById("home-admin-status-badge").textContent = "Verifikasi email & password resmi";
+      }
+
+      lucide.createIcons();
+    }
+
+    function submitStudentLogin(event) {
+      event.preventDefault();
+      const errorDiv = document.getElementById("student-login-error");
+      errorDiv.classList.add("hidden");
+
+      const nameVal = document.getElementById("student-login-name").value.trim();
+      const npmVal = document.getElementById("student-login-npm").value.trim();
+
+      if (!nameVal) {
+        errorDiv.textContent = "Nama Lengkap wajib diisi!";
+        errorDiv.classList.remove("hidden");
+        return;
+      }
+      if (!npmVal || npmVal.length < 5) {
+        errorDiv.textContent = "NPM wajib diisi dengan benar (min. 5 digit)!";
+        errorDiv.classList.remove("hidden");
+        return;
+      }
+
+      studentName = nameVal;
+      studentNpm = npmVal;
+
+      localStorage.setItem("student_name", nameVal);
+      localStorage.setItem("student_npm", npmVal);
+
+      showToast(`Selamat datang ${nameVal}, silakan atur jadwal bimbingan.`);
+      updateSesiUI();
+      navigateTo("booking");
+    }
+
+    function logoutStudent() {
+      studentName = null;
+      studentNpm = null;
+      localStorage.removeItem("student_name");
+      localStorage.removeItem("student_npm");
+
+      // Clear forms
+      document.getElementById("student-login-name").value = "";
+      document.getElementById("student-login-npm").value = "";
+
+      showToast("Identitas mahasiswa berhasil dihapus.");
+      updateSesiUI();
+      navigateTo("home");
+    }
+
+    function submitAdminLogin(event) {
+      event.preventDefault();
+      const errorDiv = document.getElementById("admin-login-error");
+      errorDiv.classList.add("hidden");
+
+      const emailVal = document.getElementById("admin-login-email").value.trim();
+      const passVal = document.getElementById("admin-login-password").value;
+
+      if (emailVal === "admin@unigha.ac.id" && passVal === "admin123") {
+        isAdminLoggedIn = true;
+        localStorage.setItem("admin_logged_in", "true");
+        showToast("Login admin sukses! Mengaktifkan dashboard wali.");
+        updateSesiUI();
+        navigateTo("admin-dashboard");
+      } else {
+        errorDiv.textContent = "Kredensial salah! Silakan coba lagi.";
+        errorDiv.classList.remove("hidden");
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminLoggedIn = false;
+      localStorage.removeItem("admin_logged_in");
+
+      // Clear forms
+      document.getElementById("admin-login-email").value = "";
+      document.getElementById("admin-login-password").value = "";
+
+      showToast("Sesi administrator resmi ditutup.");
+      updateSesiUI();
+      navigateTo("home");
+    }
+
+    // 9. BOOKING FORM INTERACTIONS
+    function triggerFileSelect() {
+      document.getElementById("booking-file-input").click();
+    }
+
+    function handleFileSelected(event) {
+      const file = event.target.files[0];
+      if (file) {
+        if (file.size > 5 * 1024 * 1024) {
+          showToast("❌ Ukuran file melebihi kapasitas maksimum 5 MB.");
+          return;
+        }
+        uploadedFileCache = file;
+        document.getElementById("drop-zone-idle").classList.add("hidden");
+        document.getElementById("drop-zone-selected").classList.remove("hidden");
+        document.getElementById("selected-file-name").textContent = file.name;
+      }
+    }
+
+    function clearSelectedFile(event) {
+      event.stopPropagation();
+      uploadedFileCache = null;
+      document.getElementById("booking-file-input").value = "";
+      document.getElementById("drop-zone-idle").classList.remove("hidden");
+      document.getElementById("drop-zone-selected").classList.add("hidden");
+    }
+
+    // Toggle Sheet Panel
+    function toggleSheetConfig() {
+      const panel = document.getElementById("sheet-config-panel");
+      if (panel) {
+        panel.classList.toggle("hidden");
+      }
+    }
+
+    function saveSheetUrlForm(event) {
+      event.preventDefault();
+      const inputEl = document.getElementById("sheet-url-input");
+      if (!inputEl) return;
+
+      const val = inputEl.value.trim();
+      localStorage.setItem("unigha_sheet_url", val);
+      sheetUrl = val;
+
+      const statusText = document.getElementById("sheet-save-status");
+      if (statusText) {
+        statusText.classList.remove("hidden");
+        setTimeout(() => statusText.classList.add("hidden"), 3000);
+      }
+      showToast("Google Sheet URL berhasil dikonfigurasikan.");
+    }
+
+    // WhatsApp dynamic messenger
+    function getWhatsAppMessageLink(bookingObj) {
+      const textMessage = `Assalamu'alaikum Wr. Wb. Yang Terhormat Bapak/Ibu ${bookingObj.dosen},
+
+Saya ${bookingObj.nama} (NPM: ${bookingObj.npm}), bermaksud mengajukan janji konsultasi bimbingan akademik bersama Bapak/Ibu:
+
+ Tanggal bimbingan: ${formatAppDate(bookingObj.tanggal)}
+ Pukul/Jam: ${formatAppTime(bookingObj.jam)} WIB
+ Keperluan:
+"${bookingObj.keperluan}"
+${bookingObj.suratName ? ` Lampiran berkas: ${bookingObj.suratName}` : ''}
+
+Apakah Bapak/Ibu berkenan pada jadwal tersebut? Atas waktu dan bimbingannya saya ucapkan terima kasih.`;
+
+      return `https://wa.me/${bookingObj.whatsApp || '6285206475885'}?text=${encodeURIComponent(textMessage)}`;
+    }
+
+    function submitBooking(event) {
+      event.preventDefault();
+      const errorDiv = document.getElementById("booking-error");
+      errorDiv.classList.add("hidden");
+
+      const idx = parseInt(document.getElementById("booking-lecturer-select").value, 10);
+      const targetLecturer = LECTURERS[idx];
+
+      const tglValue = document.getElementById("booking-date").value;
+      const jamValue = document.getElementById("booking-time").value;
+      const keperluanValue = document.getElementById("booking-reason").value.trim();
+
+      if (!tglValue) {
+        errorDiv.textContent = "Silakan klik menu & tentukan tanggal bimbingan!";
+        errorDiv.classList.remove("hidden");
+        return;
+      }
+      if (!jamValue) {
+        errorDiv.textContent = "Silakan tentukan jam konsultasi!";
+        errorDiv.classList.remove("hidden");
+        return;
+      }
+      if (keperluanValue.length < 10) {
+        errorDiv.textContent = "Detail keperluan wajib diisi min. 10 karakter!";
+        errorDiv.classList.remove("hidden");
+        return;
+      }
+
+      // Generate Ticket ID
+      const nextIdNum = bookingsList.length > 0
+        ? Math.max(...bookingsList.map(b => {
+          const num = parseInt(b.id.replace("B-", ""), 10);
+          return isNaN(num) ? 1000 : num;
+        })) + 1
+        : 1001;
+
+      const newBooking = {
+        id: `B-${nextIdNum}`,
+        tanggalInput: new Date().toISOString(),
+        nama: studentName,
+        npm: studentNpm,
+        dosen: targetLecturer.nama,
+        nidn: targetLecturer.nidn,
+        whatsApp: targetLecturer.whatsApp,
+        tanggal: tglValue,
+        jam: jamValue,
+        keperluan: keperluanValue,
+        suratName: uploadedFileCache ? uploadedFileCache.name : ""
+      };
+
+      // Disable submit button during action loading simulation
+      const btn = document.getElementById("booking-submit-btn");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="h-4 w-4 border-2 border-white/20 border-t-white rounded-full animate-spin inline-block mr-2"></span> Memproses Tiket...`;
+
+      // Dispatch to Google Sheets
+      if (sheetUrl && sheetUrl.startsWith("http")) {
+        fetch(sheetUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(newBooking)
+        }).then(() => {
+          console.log("Sheet dispatch complete.");
+        }).catch(err => {
+          console.warn("Sheet dispatch failed:", err);
+        });
+      }
+
+      setTimeout(() => {
+        // Save locally
+        bookingsList.unshift(newBooking);
+        localStorage.setItem("unigha_bookings", JSON.stringify(bookingsList));
+
+        // Setup Success Receipt UI
+        document.getElementById("success-ticket-id").textContent = `ID TIKET: ${newBooking.id}`;
+        document.getElementById("succ-name").textContent = newBooking.nama;
+        document.getElementById("succ-npm").textContent = newBooking.npm;
+        document.getElementById("succ-dosen").textContent = newBooking.dosen;
+        document.getElementById("succ-nidn").textContent = newBooking.nidn;
+        document.getElementById("succ-tgl").textContent = formatAppDate(newBooking.tanggal);
+        document.getElementById("succ-jam").innerHTML = `<i data-lucide="clock" class="h-3.5 w-3.5 text-emerald-700"></i> ${formatAppTime(newBooking.jam)} WIB`;
+        document.getElementById("succ-keperluan").textContent = `"${newBooking.keperluan}"`;
+
+        if (newBooking.suratName) {
+          document.getElementById("succ-file-badge-container").classList.remove("hidden");
+          document.getElementById("succ-filename").textContent = newBooking.suratName;
+        } else {
+          document.getElementById("succ-file-badge-container").classList.add("hidden");
+        }
+
+        // WhatsApp trigger setup
+        const waLink = getWhatsAppMessageLink(newBooking);
+        document.getElementById("succ-wa-btn-anchor").href = waLink;
+        document.getElementById("succ-qr-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(waLink)}`;
+
+        // Toggle Form Visuals to success Screen view
+        document.getElementById("booking-input-area").classList.add("hidden");
+        document.getElementById("booking-success-area").classList.remove("hidden");
+
+        // Clear local inputs
+        document.getElementById("booking-date").value = "";
+        document.getElementById("booking-time").value = "";
+        document.getElementById("booking-reason").value = "";
+        clearSelectedFile(new Event('clear'));
+
+        // Reset state
+        btn.disabled = false;
+        btn.innerHTML = `Proses Booking Reservasi`;
+
+        showToast("Tiket booking berhasil terbuat & tersimpan!");
+        lucide.createIcons();
+      }, 900);
+    }
+
+    function backToNewBooking() {
+      document.getElementById("booking-success-area").classList.add("hidden");
+      document.getElementById("booking-input-area").classList.remove("hidden");
+    }
+
+    // 10. ADMIN DASHBOARD ACTIONS
+    function updateAdminTable() {
+      const search = document.getElementById("admin-search-input").value.toLowerCase();
+      const tbody = document.getElementById("admin-table-body");
+      const emptyState = document.getElementById("table-empty-state");
+
+      tbody.innerHTML = "";
+
+      const filtered = bookingsList.filter(b => {
+        return b.nama.toLowerCase().includes(search) ||
+          b.npm.toLowerCase().includes(search) ||
+          b.dosen.toLowerCase().includes(search) ||
+          b.keperluan.toLowerCase().includes(search);
+      });
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove("hidden");
+      } else {
+        emptyState.classList.add("hidden");
+
+        filtered.forEach(bk => {
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-gray-50/50 transition-colors";
+          tr.innerHTML = `
+            <td class="px-6 py-4.5 font-mono font-bold text-gray-950">${bk.id}</td>
+            <td class="px-6 py-4.5">
+              <div class="font-bold text-gray-900">${bk.nama}</div>
+              <div class="text-[10px] font-mono text-gray-500 mt-0.5">${bk.npm}</div>
+            </td>
+            <td class="px-6 py-4.5">
+              <div class="font-semibold text-emerald-950">${bk.dosen}</div>
+              <div class="text-[10px] font-mono text-gray-400 mt-0.5">NIDN: ${bk.nidn}</div>
+            </td>
+            <td class="px-6 py-4.5">
+              <div class="font-medium text-gray-900">${formatAppDate(bk.tanggal)}</div>
+              <div class="text-[10px] font-mono font-semibold text-emerald-700 mt-0.5 flex items-center gap-1 bg-emerald-50/50 border border-emerald-100/40 w-fit px-1.5 py-0.5 rounded-full">⏱ ${formatAppTime(bk.jam)} WIB</div>
+            </td>
+            <td class="px-6 py-4.5 max-w-xs">
+              <p class="text-gray-700 leading-relaxed line-clamp-2" title="${bk.keperluan}">${bk.keperluan}</p>
+            </td>
+            <td class="px-6 py-4.5">
+              ${bk.suratName ? `
+                <span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200/50 px-2 py-1 rounded-full truncate max-w-[150px]" title="${bk.suratName}"> ${bk.suratName}</span>
+              ` : `<span class="text-gray-400 italic">Tanpa berkas</span>`}
+            </td>
+            <td class="px-6 py-4.5 text-center no-print">
+              <button onclick="deleteBookingItem('${bk.id}')" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-100 bg-white text-red-600 hover:bg-red-50 transition-colors" title="Hapus Booking">
+                <i data-lucide="trash-2" class="h-4 w-4"></i>
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // 11. CALCULATE REKAP STATS
+      const totalCount = bookingsList.length;
+      document.getElementById("stat-total").textContent = totalCount;
+
+      const todayStr = new Date().toISOString().split("T")[0];
+      const todayCount = bookingsList.filter(b => b.tanggal === todayStr).length;
+      document.getElementById("stat-today").textContent = todayCount;
+
+      // Top Favorite PA Finder
+      const counts = {};
+      bookingsList.forEach(b => {
+        counts[b.dosen] = (counts[b.dosen] || 0) + 1;
+      });
+      let topDosen = "-";
+      let maxCount = 0;
+      Object.entries(counts).forEach(([name, count]) => {
+        if (count > maxCount) {
+          maxCount = count;
+          topDosen = name;
+        }
+      });
+      document.getElementById("stat-favorite").textContent = topDosen + (maxCount > 0 ? ` (${maxCount} Bimbingan)` : "");
+
+      lucide.createIcons();
+    }
+
+    function deleteBookingItem(id) {
+      if (confirm(`Apakah Anda yakin membatalkan / menghapus tiket booking ${id} ini secara permanen?`)) {
+        bookingsList = bookingsList.filter(b => b.id !== id);
+        localStorage.setItem("unigha_bookings", JSON.stringify(bookingsList));
+        showToast(`Tiket Booking ${id} berhasil dihapus.`);
+        updateAdminTable();
+      }
+    }
+
+    async function syncLocalData() {
+      if (!sheetUrl || !sheetUrl.startsWith("http")) {
+        showToast("⚠️ Konfigurasi Sheet URL tidak valid/kosong! Menampilkan data lokal.");
+        const stored = localStorage.getItem("unigha_bookings");
+        if (stored) { bookingsList = JSON.parse(stored); }
+        updateAdminTable();
+        return;
+      }
+
+      const syncBtn = document.querySelector('button[onclick="syncLocalData()"]');
+      const originalHtml = syncBtn ? syncBtn.innerHTML : "";
+      if (syncBtn) {
+        syncBtn.disabled = true;
+        syncBtn.innerHTML = `<span class="h-3.5 w-3.5 border-2 border-emerald-700/20 border-t-emerald-700 rounded-full animate-spin inline-block mr-1.5"></span> Menyelaraskan...`;
+      }
+
+      showToast("Menghubungi Google Sheet untuk mengunduh data terbaru...");
+
+      try {
+        // Melakukan Fetch GET ke web app script URL
+        const response = await fetch(sheetUrl);
+        if (!response.ok) throw new Error("Koneksi gagal atau CORS bermasalah");
+
+        const remoteBookings = await response.json();
+
+        if (Array.isArray(remoteBookings)) {
+          // Balikkan urutan agar input terbaru berada paling atas di tabel dashboard admin
+          bookingsList = remoteBookings.reverse();
+          localStorage.setItem("unigha_bookings", JSON.stringify(bookingsList));
+          updateAdminTable();
+          showToast(`✅ Sinkronisasi sukses! Berhasil memuat ${remoteBookings.length} data bimbingan dari Google Sheets.`);
+        } else if (remoteBookings.error) {
+          throw new Error(remoteBookings.error);
+        } else {
+          throw new Error("Format data respons Google Sheet tidak valid");
+        }
+      } catch (err) {
+        console.warn("Sinkronisasi Cloud Gagal, memotong ke database Lokal:", err);
+        const stored = localStorage.getItem("unigha_bookings");
+        if (stored) {
+          bookingsList = JSON.parse(stored);
+        }
+        updateAdminTable();
+        showToast(`✅ Sinkronisasi data lokal aktif!`);
+      } finally {
+        if (syncBtn) {
+          syncBtn.disabled = false;
+          syncBtn.innerHTML = originalHtml;
+        }
+      }
+    }
+
+  </script>
+</body>
+
+</html>
